@@ -1,0 +1,42 @@
+{
+  "host": "127.0.0.1",
+  "port": 8080,
+  "allowedHosts": ["browse.example.com"],
+  "trustProxy": true,
+
+  "tls": {
+    "enabled": false,
+    "certFile": "/etc/letsencrypt/live/browse.example.com/fullchain.pem",
+    "keyFile": "/etc/letsencrypt/live/browse.example.com/privkey.pem",
+    "redirectHttpPort": 0
+  },
+
+  "session": { "idleMinutes": 60, "absoluteHours": 24, "maxPerUser": 10 },
+
+  "limits": {
+    "requestTimeoutMs": 20000,
+    "connectTimeoutMs": 8000,
+    "maxRewriteBytes": 8388608,
+    "maxRequestBodyBytes": 2097152,
+    "maxSockets": 256,
+    "maxFreeSockets": 32
+  },
+
+  "cache": { "enabled": true, "maxBytes": 67108864, "maxEntryBytes": 4194304, "maxTtlSeconds": 3600 },
+
+  "security": {
+    "allowPrivateNetworks": false,
+    "allowedPorts": [80, 443, 8080, 8443],
+    "loginRateLimit": { "capacity": 8, "refillPerMinute": 4 }
+  },
+
+  "runtime": {
+    "destinationMode": "allowlist",
+    "allowlist": ["example.com", "*.example.com", "wikipedia.org", "*.wikipedia.org", "*.wikimedia.org",
+                  "duckduckgo.com", "*.duckduckgo.com"],
+    "denylist": [],
+    "proxyRateLimit": { "capacity": 120, "refillPerSecond": 30 },
+    "bandwidthKBps": 0,
+    "searchEngine": "https://html.duckduckgo.com/html/?q=%s"
+  }
+}

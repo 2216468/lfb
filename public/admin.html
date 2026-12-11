@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>LFB · Admin</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css?v=VERSION">
+<script src="/static/admin.js?v=VERSION" defer></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/><path d="M10.5 13.5h3M19 12.2c.8-.9 2.2-.9 3 0"/><path d="M10 19c3.5 3.6 8.5 3.6 12 0"/></symbol>
+</svg>
+<div class="admin">
+  <header class="admin-head">
+    <div class="brand"><svg class="logo"><use href="#i-logo"/></svg><span>LFB Admin</span></div>
+    <div class="row">
+      <span id="live" class="pill ok">live</span>
+      <a class="btn ghost small" href="/">← Back to browser</a>
+    </div>
+  </header>
+
+  <p id="denied" class="error" hidden></p>
+
+  <div id="content" hidden>
+    <div id="stats" class="grid"></div>
+
+    <div class="cols">
+      <section class="box">
+        <h2>Destination policy</h2>
+        <form id="settings-form">
+          <label>Mode
+            <select name="destinationMode">
+              <option value="allowlist">Allowlist: only approved hosts</option>
+              <option value="open">Open: any public host (SSRF rules still apply)</option>
+            </select>
+          </label>
+          <label><span>Allowlist <span class="muted tiny">one host per line · <code>*.example.com</code> matches subdomains</span></span>
+            <textarea name="allowlist" rows="8" spellcheck="false"></textarea></label>
+          <label><span>Denylist <span class="muted tiny">always blocked, checked first</span></span>
+            <textarea name="denylist" rows="3" spellcheck="false"></textarea></label>
+          <div class="two">
+            <label>Burst (requests) <input name="capacity" type="number" min="1" max="100000"></label>
+            <label>Sustained (req/sec) <input name="refill" type="number" min="0.1" step="0.1" max="100000"></label>
+          </div>
+          <div class="two">
+            <label><span>Bandwidth per session, KB/s (0 = unlimited)</span><input name="bandwidthKBps" type="number" min="0" max="10000000"></label>
+            <label><span>Search engine · <code>%s</code> = query</span><input name="searchEngine" type="url"></label>
+          </div>
+          <div class="row"><button class="btn primary small" type="submit">Save settings</button><span id="settings-msg" class="muted tiny"></span></div>
+        </form>
+      </section>
+
+      <div>
+        <section class="box">
+          <h2>Users</h2>
+          <div class="scroll"><table><thead><tr><th>User</th><th>Role</th><th>Last sign-in</th><th></th></tr></thead><tbody id="users"></tbody></table></div>
+          <form id="user-form" class="inline-form">
+            <label>Username<input name="username" required maxlength="32" autocomplete="off"></label>
+            <label>Password<input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
+            <label>Role<select name="role"><option value="user">user</option><option value="admin">admin</option></select></label>
+            <button class="btn primary small" type="submit">Add</button>
+          </form>
+        </section>
+
+        <section class="box">
+          <h2>Server <button id="cache-clear" class="btn ghost small">Clear cache</button></h2>
+          <table><tbody id="server"></tbody></table>
+        </section>
+      </div>
+    </div>
+
+    <section class="box">
+      <h2>Active sessions</h2>
+      <div class="scroll"><table><thead><tr><th>User</th><th>IP</th><th>Client</th><th>Started</th><th>Last seen</th><th>Requests</th><th>Data</th><th></th></tr></thead><tbody id="sessions"></tbody></table></div>
+    </section>
+
+    <section class="box">
+      <h2>Security &amp; activity log</h2>
+      <div class="scroll"><table><thead><tr><th>Time</th><th>Event</th><th>Details</th></tr></thead><tbody id="events"></tbody></table></div>
+    </section>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

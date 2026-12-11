@@ -1,0 +1,10 @@
+# /etc/caddy/Caddyfile: Caddy obtains and renews a Let's Encrypt certificate automatically.
+# LFB config: "host": "127.0.0.1", "trustProxy": true, "allowedHosts": ["browse.example.com"]
+browse.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080 {
+		header_up X-Forwarded-Proto {scheme}
+		# Stream responses as they arrive (keeps bandwidth throttling smooth)
+		flush_interval -1
+	}
+}

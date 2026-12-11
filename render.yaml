@@ -1,0 +1,18 @@
+# One-click deploy on Render (https://render.com): New → Blueprint → pick this repository.
+# Free plan: the service sleeps after ~15 minutes without visitors and takes about a minute
+# to wake up. Its disk is temporary, so bookmarks/history reset when it restarts.
+services:
+  - type: web
+    name: lfb
+    runtime: node
+    plan: free
+    buildCommand: "true"            # zero dependencies: nothing to install
+    startCommand: node server/index.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: LFB_ADMIN_PASSWORD     # you choose this during setup (10+ characters)
+        sync: false
+      - key: LFB_TRUST_PROXY        # Render terminates HTTPS in front of the app
+        value: "1"
+      - key: NODE_VERSION
+        value: "22"

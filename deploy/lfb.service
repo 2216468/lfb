@@ -1,0 +1,45 @@
+# /etc/systemd/system/lfb.service
+[Unit]
+Description=Lightweight Funny Browser
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=lfb
+Group=lfb
+WorkingDirectory=/opt/lfb
+ExecStart=/usr/bin/node /opt/lfb/server/index.js
+Environment=NODE_ENV=production
+Environment=LFB_CONFIG=/etc/lfb/config.json
+Environment=LFB_DATA_DIR=/var/lib/lfb
+StateDirectory=lfb
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=2
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+# Uncomment both lines only if LFB itself binds ports 80/443 (native TLS mode):
+# AmbientCapabilities=CAP_NET_BIND_SERVICE
+# CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+ReadOnlyPaths=/etc/lfb
+# Native TLS mode: allow reading certificates
+# ReadOnlyPaths=/etc/letsencrypt
+MemoryMax=512M
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

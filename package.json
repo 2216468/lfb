@@ -1,0 +1,14 @@
+{
+  "name": "lightweight-funny-browser",
+  "version": "1.0.0",
+  "description": "Lightweight, self-hosted, browser-based proxy with a modern dark UI. Zero dependencies.",
+  "main": "server/index.js",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.js",
+    "user": "node server/cli.js"
+  },
+  "license": "MIT"
+}

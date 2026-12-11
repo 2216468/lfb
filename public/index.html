@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d1016">
+<meta name="referrer" content="no-referrer">
+<title>LFB · Lightweight Funny Browser</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css?v=VERSION">
+<script src="/static/app.js?v=VERSION" defer></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-reload" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></symbol>
+  <symbol id="i-books" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/><path d="M10.5 13.5h3M19 12.2c.8-.9 2.2-.9 3 0"/><path d="M10 19c3.5 3.6 8.5 3.6 12 0"/></symbol>
+</svg>
+
+<!-- ============ Sign in ============ -->
+<main id="login" class="login" hidden>
+  <form id="login-form" class="login-card" autocomplete="on">
+    <div class="brand big"><svg class="logo"><use href="#i-logo"/></svg><span>LFB</span></div>
+    <p class="muted center">Lightweight Funny Browser</p>
+    <label>Username<input name="username" autocomplete="username" required maxlength="64" autofocus></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+    <p id="login-error" class="error" role="alert"></p>
+    <button class="btn primary" type="submit">Sign in</button>
+    <p class="tiny muted center"><svg class="ico sm"><use href="#i-shield"/></svg> Private server. Activity is proxied through this host.</p>
+  </form>
+</main>
+
+<!-- ============ Browser ============ -->
+<div id="shell" class="shell" hidden>
+  <header class="toolbar">
+    <div class="nav-group">
+      <button id="btn-back" class="icon-btn" title="Back (Alt+←)" aria-label="Back" disabled><svg class="ico"><use href="#i-back"/></svg></button>
+      <button id="btn-fwd" class="icon-btn" title="Forward (Alt+→)" aria-label="Forward" disabled><svg class="ico"><use href="#i-fwd"/></svg></button>
+      <button id="btn-reload" class="icon-btn" title="Reload" aria-label="Reload"><svg class="ico"><use id="reload-icon" href="#i-reload"/></svg></button>
+      <button id="btn-home" class="icon-btn" title="Home" aria-label="Home"><svg class="ico"><use href="#i-home"/></svg></button>
+    </div>
+    <form id="addr-form" class="addr" role="search">
+      <span id="addr-badge" class="addr-badge" title="Search or enter address"><svg class="ico sm"><use id="addr-badge-icon" href="#i-search"/></svg></span>
+      <input id="addr" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="Search or enter address" aria-label="Address and search bar" enterkeyhint="go">
+      <button id="btn-star" type="button" class="icon-btn small" title="Bookmark this page" aria-label="Bookmark this page" disabled><svg class="ico"><use href="#i-star"/></svg></button>
+      <ul id="suggest" class="suggest" role="listbox" hidden></ul>
+    </form>
+    <div class="nav-group">
+      <button class="icon-btn" data-panel="bookmarks" title="Bookmarks" aria-label="Bookmarks"><svg class="ico"><use href="#i-books"/></svg></button>
+      <button class="icon-btn" data-panel="history" title="Recent activity" aria-label="Recent activity"><svg class="ico"><use href="#i-clock"/></svg></button>
+      <button class="icon-btn" data-panel="settings" title="Settings" aria-label="Settings"><svg class="ico"><use href="#i-gear"/></svg></button>
+      <span id="conn" class="conn" title="Connecting…" role="status" aria-live="polite"><span class="dot"></span><span id="conn-text" class="conn-text">…</span></span>
+    </div>
+    <div id="progress" class="progress" aria-hidden="true"><div></div></div>
+  </header>
+
+  <div class="stage">
+    <section id="start" class="start">
+      <div class="start-inner">
+        <div class="brand hero"><svg class="logo"><use href="#i-logo"/></svg><span>LFB</span></div>
+        <p id="tagline" class="muted center tagline"></p>
+        <form id="start-form" class="start-search" role="search">
+          <svg class="ico"><use href="#i-search"/></svg>
+          <input id="start-input" type="text" autocomplete="off" spellcheck="false" placeholder="Where to?" aria-label="Search or enter address">
+        </form>
+        <div id="start-allow" class="allow-note" hidden></div>
+        <h2 class="section-title">Bookmarks</h2>
+        <div id="tiles" class="tiles"></div>
+        <h2 class="section-title">Recent activity</h2>
+        <ul id="start-recent" class="list compact"></ul>
+      </div>
+    </section>
+    <iframe id="view" class="view" title="Proxied page" hidden
+            sandbox="allow-scripts allow-forms allow-modals allow-downloads allow-pointer-lock allow-presentation"
+            referrerpolicy="no-referrer" allow="fullscreen"></iframe>
+
+    <aside id="panel" class="panel" hidden aria-label="Side panel">
+      <div class="panel-head">
+        <nav class="tabs" role="tablist">
+          <button role="tab" data-tab="bookmarks">Bookmarks</button>
+          <button role="tab" data-tab="history">Recent</button>
+          <button role="tab" data-tab="settings">Settings</button>
+        </nav>
+        <button id="panel-close" class="icon-btn small" aria-label="Close panel"><svg class="ico"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="panel-body">
+        <section data-pane="bookmarks">
+          <ul id="bm-list" class="list"></ul>
+        </section>
+        <section data-pane="history">
+          <div class="row end"><button id="hist-clear" class="btn ghost small"><svg class="ico sm"><use href="#i-trash"/></svg> Clear all</button></div>
+          <ul id="hist-list" class="list"></ul>
+        </section>
+        <section data-pane="settings" class="settings">
+          <div class="card">
+            <h3>Account</h3>
+            <p class="muted">Signed in as <strong id="who"></strong> <span id="who-role" class="pill"></span></p>
+            <div class="row"><a id="admin-link" class="btn ghost small" href="/admin" hidden>Admin dashboard</a><button id="logout" class="btn ghost small">Sign out</button></div>
+          </div>
+          <form id="prefs-form" class="card">
+            <h3>Browsing</h3>
+            <label><span>Home page <span class="muted tiny">(blank = start page)</span></span><input name="homepage" type="url" placeholder="https://example.com" maxlength="2048"></label>
+            <label class="check"><input name="recordHistory" type="checkbox"> Record recent activity</label>
+            <div class="row"><button class="btn primary small" type="submit">Save</button><span id="prefs-msg" class="muted tiny"></span></div>
+          </form>
+          <div class="card">
+            <h3>Privacy</h3>
+            <p class="muted tiny">Site cookies are stored on the server, per session, never in this browser.</p>
+            <div class="row"><button id="cookies-clear" class="btn ghost small">Clear site cookies</button><span id="cookies-msg" class="muted tiny"></span></div>
+          </div>
+          <form id="pw-form" class="card">
+            <h3>Change password</h3>
+            <label>Current password<input name="current" type="password" autocomplete="current-password" required></label>
+            <label><span>New password <span class="muted tiny">(10+ characters)</span></span><input name="next" type="password" autocomplete="new-password" minlength="10" required></label>
+            <div class="row"><button class="btn primary small" type="submit">Update</button><span id="pw-msg" class="muted tiny"></span></div>
+          </form>
+          <div class="card">
+            <h3>Destinations</h3>
+            <p id="dest-info" class="muted tiny"></p>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
