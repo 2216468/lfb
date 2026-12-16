@@ -192,6 +192,10 @@ test('destination policy: allowlist, invalid tokens, CORS preflight', async () =
   const blocked = await req('GET', `/p/${s.proxyToken}/https/not-allowed.example/`);
   assert.equal(blocked.status, 403);
   assert.match(blocked.text, /not on the approved destination list/);
+  // Diagnostics: an allowlist block is LFB's own doing, labelled 'lfb', not 'upstream'.
+  assert.equal(blocked.headers['x-lfb-error-origin'], 'lfb', 'allowlist block is internal');
+  assert.equal(blocked.headers['x-lfb-error-code'], 'not_allowed');
+  assert.match(blocked.text, /Blocked by/);
   assert.equal((await req('GET', `/p/${s.proxyToken}/https/127.0.0.1:22/`)).status, 403, 'port not allowed');
   assert.equal((await req('GET', '/p/invalidtokeninvalid/http/127.0.0.1/')).status, 401);
   assert.equal((await req('GET', `/p/${s.proxyToken}/gopher/x/`)).status, 400);

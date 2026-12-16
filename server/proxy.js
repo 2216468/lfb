@@ -70,13 +70,13 @@ class Proxy {
     const path = qi < 0 ? req.url : req.url.slice(0, qi);
     const search = qi < 0 ? '' : req.url.slice(qi);
     const m = /^\/p\/([A-Za-z0-9_-]{8,64})(\/.*)?$/.exec(path);
-    if (!m) return this.errorPage(res, ctx, 404, 'Not found', 'Malformed proxy address.');
+    if (!m) return this.errorPage(res, ctx, 404, 'Not found', 'Malformed proxy address.', '', { origin: 'client', code: 'bad_path' });
 
     const s = this.sessions.getByProxyToken(m[1]);
-    if (!s) return this.errorPage(res, ctx, 401, 'Session expired', 'Your session has ended. Sign in again from the main window.');
+    if (!s) return this.errorPage(res, ctx, 401, 'Session expired', 'Your session has ended. Sign in again from the main window.', '', { origin: 'lfb', code: 'no_session' });
     const prefix = `/p/${m[1]}`;
 
-    if (!ALLOWED_METHODS.has(req.method)) return this.errorPage(res, ctx, 405, 'Method not allowed', `${req.method} is not supported.`);
+    if (!ALLOWED_METHODS.has(req.method)) return this.errorPage(res, ctx, 405, 'Method not allowed', `${req.method} is not supported.`, '', { origin: 'client', code: 'method' });
     if (req.method === 'OPTIONS') {
       res.writeHead(204, {
         'Access-Control-Allow-Origin': '*',
@@ -90,11 +90,11 @@ class Proxy {
     if (!this.limiter.allow(s.id)) {
       this.stats.inc('rateLimited');
       res.setHeader('Retry-After', String(this.limiter.retryAfterSec(s.id)));
-      return this.errorPage(res, ctx, 429, 'Slow down', 'Too many requests in a short time. Try again in a moment.');
+      return this.errorPage(res, ctx, 429, 'Slow down', 'Too many requests in a short time. Try again in a moment.', '', { origin: 'lfb', code: 'rate_limit' });
     }
 
     const target = fromProxyPath(m[2] || '', search);
-    if (!target) return this.errorPage(res, ctx, 400, 'Bad address', 'That address could not be understood.');
+    if (!target) return this.errorPage(res, ctx, 400, 'Bad address', 'That address could not be understood.', '', { origin: 'client', code: 'bad_target' });
 
     let addrs;
     try {
@@ -105,7 +105,8 @@ class Proxy {
       this.stats.inc('blocked');
       this.stats.event('blocked', { user: s.username, url: target.href.slice(0, 300), reason: e.message });
       const status = e.code === 'dns' ? 502 : e.code === 'invalid' ? 400 : 403;
-      return this.errorPage(res, ctx, status, status === 403 ? 'Destination blocked' : 'Cannot reach site', e.message, target.href);
+      const origin = e.code === 'dns' ? 'upstream' : e.code === 'invalid' ? 'client' : 'lfb';
+      return this.errorPage(res, ctx, status, status === 403 ? 'Destination blocked' : 'Cannot reach site', e.message, target.href, { origin, code: e.code });
     }
 
     s.requests++;
@@ -169,7 +170,8 @@ class Proxy {
           const tls = /CERT|SSL|TLS/i.test(e.code || '') || /certificate/i.test(e.message);
           this.stats.event('upstream_error', { user: s.username, url: target.href.slice(0, 300), reason: e.code || e.message });
           this.errorPage(res, ctx, timeout ? 504 : 502, timeout ? 'Site took too long' : tls ? 'Secure connection failed' : 'Cannot reach site',
-            tls ? `The site's TLS certificate could not be verified (${e.code || e.message}).` : `${e.code || e.message}`, target.href);
+            tls ? `The site's TLS certificate could not be verified (${e.code || e.message}).` : `${e.code || e.message}`, target.href,
+            { origin: 'upstream', code: e.code || (tls ? 'tls' : timeout ? 'timeout' : 'net') });
         } else res.destroy();
         finish();
       });
@@ -179,7 +181,7 @@ class Proxy {
         upReq.setTimeout(L.requestTimeoutMs);
         clearTimeout(overall);
         try { this._onResponse(req, res, upRes, { ctx, s, st, target, prefix, cacheKey, isNav }); }
-        catch (e) { upRes.destroy(); if (!res.headersSent) this.errorPage(res, ctx, 502, 'Proxy error', e.message); else res.destroy(); }
+        catch (e) { upRes.destroy(); if (!res.headersSent) this.errorPage(res, ctx, 502, 'Proxy error', e.message, '', { origin: 'lfb', code: 'rewrite' }); else res.destroy(); }
         upRes.on('error', () => res.destroy());
       });
 
@@ -283,7 +285,7 @@ class Proxy {
     decoded.on('data', onData);
     decoded.on('end', onEnd);
     decoded.on('error', (e) => {
-      if (!res.headersSent) this.errorPage(res, ctx, 502, 'Proxy error', `Could not decode response (${e.code || e.message}).`, target.href);
+      if (!res.headersSent) this.errorPage(res, ctx, 502, 'Proxy error', `Could not decode response (${e.code || e.message}).`, target.href, { origin: 'upstream', code: e.code || 'decode' });
       else res.destroy();
     });
   }
@@ -366,16 +368,30 @@ class Proxy {
     };
   }
 
-  errorPage(res, ctx, status, title, message, url = '') {
+  // origin says WHO stopped the request, so a user can tell an LFB policy apart from
+  // an external failure: 'lfb' (our own policy/limits), 'upstream' (the site or the
+  // network beyond LFB) or 'client' (a malformed request from the browser).
+  errorPage(res, ctx, status, title, message, url = '', opts = {}) {
     if (res.headersSent) { res.destroy(); return; }
-    const navMsg = JSON.stringify({ lfb: 'nav', url, title, error: status }).replace(/</g, '\\u003c');
+    const origin = opts.origin || (status >= 500 ? 'upstream' : 'lfb');
+    const code = String(opts.code || '').slice(0, 40);
+    const SRC = {
+      lfb: ['LFB', 'Stopped by LFB itself \u2014 your own destination policy or rate limit, not the site or the network.'],
+      upstream: ['the site or network', 'LFB allowed this request; the destination site or the network beyond LFB did not complete it.'],
+      client: ['the request', 'The address or method the browser sent could not be used.']
+    };
+    const [srcLabel, srcExplain] = SRC[origin] || SRC.lfb;
+    const navMsg = JSON.stringify({ lfb: 'nav', url, title, error: status, origin, code }).replace(/</g, '\\u003c');
     const body = Buffer.from(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title>
 <style>html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#0d1016;color:#e6e9ef;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 .c{max-width:520px;padding:32px;text-align:center}.s{font-size:56px;font-weight:700;color:#3a4252;letter-spacing:-2px}h1{font-size:20px;margin:6px 0 10px}
-p{color:#9aa3b2;margin:0 0 6px;word-break:break-word}code{color:#7aa2ff;font-size:13px}</style></head>
-<body><div class="c"><div class="s">${status}</div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p>${url ? `<p><code>${escapeHtml(url.slice(0, 300))}</code></p>` : ''}</div>
+p{color:#9aa3b2;margin:0 0 6px;word-break:break-word}code{color:#7aa2ff;font-size:13px}
+.src{margin-top:18px;padding-top:14px;border-top:1px solid #222838;font-size:13px}.src b{color:#e6e9ef}.hint{color:#6b7488;font-size:12px}</style></head>
+<body><div class="c"><div class="s">${status}</div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p>${url ? `<p><code>${escapeHtml(url.slice(0, 300))}</code></p>` : ''}
+<p class="src">Blocked by: <b>${escapeHtml(srcLabel)}</b>${code ? ` <code>${escapeHtml(code)}</code>` : ''}</p><p class="hint">${escapeHtml(srcExplain)}</p></div>
 <script>try{parent.postMessage(${navMsg},${JSON.stringify(ctx.appOrigin)})}catch(e){}</script></body></html>`);
-    res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': body.length, 'Cache-Control': 'no-store', ...this._ourHeaders(ctx) });
+    res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': body.length, 'Cache-Control': 'no-store',
+      'X-LFB-Error-Origin': origin, 'X-LFB-Error-Code': code || String(status), ...this._ourHeaders(ctx) });
     res.end(body);
   }
 }
