@@ -66,7 +66,7 @@ class Api {
     const rt = this.store.runtime;
     return {
       user: { username: s.username, role: s.role },
-      csrf: s.csrf, proxyToken: s.proxyToken, prefs: ud.prefs,
+      csrf: s.csrf, proxyToken: s.proxyToken, prefs: ud.prefs, demo: this.config.demo === true,
       settings: { searchEngine: rt.searchEngine, destinationMode: rt.destinationMode, allowlist: rt.destinationMode === 'allowlist' ? rt.allowlist : [] },
       session: { expiresIdleMin: this.config.session.idleMinutes }
     };

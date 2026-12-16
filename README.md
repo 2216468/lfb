@@ -139,7 +139,13 @@ falls back to the defaults in `server/config.js`.
 | `runtime.*` | Defaults for settings editable in the admin dashboard (stored in `data/settings.json`) |
 
 Environment overrides: `LFB_CONFIG`, `LFB_HOST`, `LFB_PORT`, `LFB_ALLOWED_HOSTS` (comma-separated),
-`LFB_TRUST_PROXY`, `LFB_DATA_DIR`, `LFB_TLS_CERT` + `LFB_TLS_KEY`, `LFB_ADMIN_PASSWORD` (first run only).
+`LFB_TRUST_PROXY`, `LFB_DATA_DIR`, `LFB_TLS_CERT` + `LFB_TLS_KEY`, `LFB_DESTINATION_MODE`,
+`LFB_ADMIN_PASSWORD` (first run only), `LFB_DEMO` (offline demo mode — see [DEMO.md](DEMO.md)).
+
+**Offline demo mode:** set `LFB_DEMO=1` and LFB serves a set of built-in `*.demo` sites
+(`home.demo`, `wiki.demo`, `news.demo`) from bundled fixtures, with no network. Everything
+else — login, the real rewrite/sandbox pipeline, diagnostics — runs normally. See
+[DEMO.md](DEMO.md) for the full runbook.
 
 State lives in `dataDir` (default `./data`): `users.json`, `settings.json`, `userdata.json`. Files are
 written atomically with mode `0600`. Sessions are in memory, so a restart signs everyone out.

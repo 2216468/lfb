@@ -12,6 +12,7 @@ const { CookieJar } = require('./cookiejar');
 const { RateLimiter, TokenBucket, throttleStream } = require('./ratelimit');
 const { sharedTtl } = require('./cache');
 const { fromProxyPath, toProxy, rewriteHtml, rewriteCss } = require('./rewrite');
+const { isDemoHost, demoFixture } = require('./demo');
 const { escapeHtml } = require('./util');
 
 const DROP_REQ = new Set(['host', 'connection', 'keep-alive', 'proxy-authorization', 'proxy-connection', 'te',
@@ -95,6 +96,16 @@ class Proxy {
 
     const target = fromProxyPath(m[2] || '', search);
     if (!target) return this.errorPage(res, ctx, 400, 'Bad address', 'That address could not be understood.', '', { origin: 'client', code: 'bad_target' });
+
+    // Offline demo mode: *.demo hosts are served from bundled fixtures, never the network.
+    if (this.config.demo && isDemoHost(target.hostname)) {
+      s.requests++;
+      this.stats.inc('proxyRequests');
+      const st = this._state(s);
+      const dest = String(req.headers['sec-fetch-dest'] || '');
+      const isNav = dest === 'iframe' || dest === 'document' || dest === 'frame';
+      return this.serveDemo(req, res, { ctx, s, st, target, prefix, isNav });
+    }
 
     let addrs;
     try {
@@ -366,6 +377,29 @@ class Proxy {
       'Cross-Origin-Resource-Policy': 'cross-origin',
       'X-Robots-Tag': 'noindex, nofollow'
     };
+  }
+
+  // Serve an offline fixture through the real rewrite + send pipeline, so the demo
+  // exercises HTML rewriting, the sandbox, history and diagnostics with no network.
+  serveDemo(req, res, { ctx, s, st, target, prefix, isNav }) {
+    const fx = demoFixture(target);
+    if (!fx) {
+      // A known-looking demo host with no fixture is a genuine LFB-origin block, so the
+      // "Blocked by: LFB" diagnostics can be shown offline.
+      return this.errorPage(res, ctx, 403, 'Destination blocked',
+        `${target.hostname} is not in the offline demo set.`, target.href, { origin: 'lfb', code: 'demo_not_found' });
+    }
+    const h = { 'content-type': fx.contentType };
+    if (/html/i.test(fx.contentType)) {
+      const r = rewriteHtml(fx.body, target.href, { prefix, appOrigin: ctx.appOrigin });
+      if (isNav && req.method === 'GET') this._recordHistory(s, target.href, r.title);
+      return this._sendText(req, res, fx.status, h, Buffer.from(r.html, 'latin1'), ctx, s, st);
+    }
+    const body = Buffer.from(fx.body, 'utf8');
+    h['content-length'] = body.length;
+    res.writeHead(fx.status, { ...h, ...this._ourHeaders(ctx) });
+    if (req.method === 'HEAD') return res.end();
+    this._send(body, res, s, st);
   }
 
   // origin says WHO stopped the request, so a user can tell an LFB policy apart from

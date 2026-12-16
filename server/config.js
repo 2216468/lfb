@@ -16,6 +16,7 @@ const DEFAULTS = {
   // the request's own Host only if it is listed in allowedHosts or is localhost.
   allowedHosts: ['localhost', '127.0.0.1', '[::1]'],
   trustProxy: false,            // honour X-Forwarded-For / X-Forwarded-Proto (behind Caddy/nginx)
+  demo: false,                  // offline demo mode: serve *.demo hosts from bundled fixtures (LFB_DEMO=1)
   dataDir: path.join(ROOT, 'data'),
   tls: {
     enabled: false,
@@ -87,6 +88,7 @@ function envOverrides(env) {
   if (hosts.length) o.allowedHosts = [...new Set([...DEFAULTS.allowedHosts, ...hosts])];
   if (env.LFB_DESTINATION_MODE) o.runtime = { destinationMode: env.LFB_DESTINATION_MODE };
   if (env.LFB_TRUST_PROXY) o.trustProxy = env.LFB_TRUST_PROXY === '1' || env.LFB_TRUST_PROXY === 'true';
+  if (env.LFB_DEMO) o.demo = env.LFB_DEMO === '1' || env.LFB_DEMO === 'true';
   if (env.LFB_DATA_DIR) o.dataDir = path.resolve(env.LFB_DATA_DIR);
   if (env.LFB_TLS_CERT || env.LFB_TLS_KEY) {
     o.tls = { enabled: true, certFile: env.LFB_TLS_CERT || '', keyFile: env.LFB_TLS_KEY || '' };

@@ -284,7 +284,17 @@
 
     const note = $('#start-allow');
     const allow = state.me.settings.allowlist;
-    if (state.me.settings.destinationMode === 'allowlist' && allow.length) {
+    if (state.me.demo) {
+      note.hidden = false;
+      note.textContent = 'Offline demo — simulated sites, no network: ';
+      ['home.demo', 'wiki.demo', 'news.demo'].forEach((h, i, arr) => {
+        const b = document.createElement('button');
+        b.textContent = h;
+        b.addEventListener('click', () => go('https://' + h));
+        note.append(b);
+        if (i < arr.length - 1) note.append(' · ');
+      });
+    } else if (state.me.settings.destinationMode === 'allowlist' && allow.length) {
       note.hidden = false;
       note.textContent = 'Approved destinations: ';
       const shown = [...new Set(allow.map((p) => p.replace(/^\*\./, '')))].slice(0, 6);
