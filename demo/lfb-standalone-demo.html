@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LFB — Standalone Demo</title>
+<style>
+  :root{--bg:#0d1016;--panel:#161b24;--panel2:#1b2130;--line:#232a37;--ink:#e6e9ef;--mut:#9aa3b2;--acc:#1f6feb;--acc2:#7aa2ff}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .sim{background:#3a2a00;color:#ffd479;font:600 12.5px/1.4 system-ui,sans-serif;padding:7px 14px;text-align:center;border-bottom:1px solid #6b5100}
+  .sim a{color:#ffe9b0}
+  button{font:inherit;cursor:pointer}
+  /* login */
+  #login{position:fixed;inset:0;display:grid;place-items:center;padding:20px}
+  #login .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:30px;max-width:360px;width:100%}
+  .logo{font-weight:800;letter-spacing:-1px;font-size:26px;margin:0 0 4px}
+  .sub{color:var(--mut);margin:0 0 20px;font-size:14px}
+  label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+  input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:10px 12px;font:inherit}
+  input:focus{outline:2px solid var(--acc);border-color:transparent}
+  .btn{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:11px 14px;width:100%;margin-top:18px;font-weight:600}
+  .btn.sm{width:auto;padding:8px 14px;margin:0}
+  .hint{color:var(--mut);font-size:12px;margin-top:12px}
+  /* shell */
+  #shell{display:none;height:100%;flex-direction:column}
+  #shell.on{display:flex}
+  .bar{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .nav{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);width:36px;height:36px;font-size:16px;line-height:1}
+  .nav:disabled{opacity:.4;cursor:default}
+  .addr{flex:1;display:flex;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:0 10px}
+  .addr input{border:0;background:transparent;padding:9px 8px}
+  .addr input:focus{outline:0}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#35d07f;margin-right:6px}
+  .pill{color:var(--mut);font-size:12px;white-space:nowrap;padding:0 6px}
+  .view{flex:1;overflow:auto;position:relative}
+  /* start page */
+  #start{padding:30px 22px 60px;max-width:760px;margin:0 auto}
+  #start h1{font-size:22px;margin:0 0 2px}
+  #start p.lead{color:var(--mut);margin:.2em 0 22px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:8px}
+  .tile:hover{border-color:var(--acc)}
+  .tile .ic{width:34px;height:34px;border-radius:9px;background:var(--acc);display:grid;place-items:center;font-weight:800;color:#fff}
+  .tile b{font-size:15px}.tile span{color:var(--mut);font-size:12.5px}
+  .sect{margin-top:26px;color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+  .allow{margin-top:10px;color:var(--mut);font-size:13px}
+  .allow button{background:var(--panel2);border:1px solid var(--line);color:var(--acc2);border-radius:7px;padding:5px 9px;margin:0 4px 6px 0}
+  /* rendered fixture */
+  iframe#frame{width:100%;height:100%;border:0;background:#0f131a;display:none}
+  /* admin */
+  #admin{position:fixed;inset:0;background:rgba(5,7,10,.72);display:none;place-items:center;padding:18px;z-index:20}
+  #admin.on{display:grid}
+  #admin .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:22px}
+  #admin h2{margin:0 0 4px}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+  .kpi{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:12px}
+  .kpi b{display:block;font-size:22px}.kpi span{color:var(--mut);font-size:12px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+  .toggle{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 12px}
+  .x{float:right;background:transparent;border:0;color:var(--mut);font-size:20px}
+  code{color:var(--acc2);font-size:12.5px}
+  .foot{color:var(--mut);font-size:12px;margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+
+<div class="sim">● STANDALONE UI DEMO — simulated, runs with no server and no network.
+Real implementation: <a href="https://github.com/2216468/lfb" target="_blank" rel="noreferrer">github.com/2216468/lfb</a></div>
+
+<!-- LOGIN -->
+<section id="login">
+  <div class="card">
+    <h1 class="logo">◈ LFB</h1>
+    <p class="sub">Lightweight Funny Browser — demo build</p>
+    <label>Username</label>
+    <input id="u" value="admin" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label>Password</label>
+    <input id="p" type="password" value="demo" >
+    <button class="btn" id="signin">Sign in</button>
+    <p class="hint">Demo mode: any credentials work. In the real app this is a scrypt-hashed
+    login with sessions, CSRF and rate limiting.</p>
+  </div>
+</section>
+
+<!-- SHELL -->
+<section id="shell">
+  <div class="bar">
+    <button class="nav" id="back" title="Back">‹</button>
+    <button class="nav" id="fwd" title="Forward">›</button>
+    <button class="nav" id="reload" title="Reload">⟳</button>
+    <button class="nav" id="homeb" title="Home">⌂</button>
+    <div class="addr">
+      <span class="dot" id="dot"></span>
+      <input id="addr" placeholder="Search or enter address" autocapitalize="off" autocorrect="off" spellcheck="false">
+    </div>
+    <button class="nav" id="adminb" title="Admin dashboard" style="width:auto;padding:0 12px">Admin</button>
+    <span class="pill">Demo · offline</span>
+  </div>
+  <div class="view">
+    <div id="start"></div>
+    <iframe id="frame" sandbox="allow-scripts" title="LFB view"></iframe>
+  </div>
+</section>
+
+<!-- ADMIN -->
+<div id="admin"><div class="card">
+  <button class="x" id="adminx">×</button>
+  <h2>Admin dashboard</h2>
+  <p class="sub" style="margin:0 0 6px">Live service health — simulated figures</p>
+  <div class="kpis">
+    <div class="kpi"><b id="k1">1,284</b><span>requests served</span></div>
+    <div class="kpi"><b id="k2">37 ms</b><span>p50 latency</span></div>
+    <div class="kpi"><b>0</b><span>SSRF attempts allowed</span></div>
+  </div>
+  <div class="row"><div><b>Destination policy</b><br><span class="pill" id="modetext">Allowlist — approved sites only</span></div>
+    <button class="toggle" id="modebtn">Switch to Open</button></div>
+  <div class="row"><div><b>SSRF / DNS-rebinding</b><br><span class="pill">Resolve once · pin address into socket</span></div><span class="pill">on</span></div>
+  <div class="row"><div><b>Sandbox</b><br><span class="pill">Opaque origin · no app cookies/storage/API</span></div><span class="pill">on</span></div>
+  <div class="row"><div><b>Error diagnostics</b><br><span class="pill">Every failure labelled <code>X-LFB-Error-Origin</code></span></div><span class="pill">on</span></div>
+  <p class="foot">In the running app these are live counters from the stats module and real,
+  editable settings stored in <code>data/settings.json</code>.</p>
+</div></div>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(s){return document.querySelector(s)};
+
+  // ---- fixtures (same content the real server serves under *.demo) ----
+  var BANNER='<div style="position:sticky;top:0;background:#3a2a00;color:#ffd479;font:600 13px/1.4 system-ui,sans-serif;padding:8px 14px;border-bottom:1px solid #6b5100">● OFFLINE DEMO — simulated page, no network request left this computer.</div>';
+  var CSS='<style>body{margin:0;background:#0f131a;color:#e6e9ef;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:720px;margin:0 auto;padding:26px 20px 60px}a{color:#7aa2ff}h1{font-size:28px;margin:.2em 0}h2{font-size:20px;margin:1.3em 0 .3em}nav a{margin-right:16px}.card{background:#161b24;border:1px solid #232a37;border-radius:12px;padding:16px 18px;margin:14px 0}.muted{color:#9aa3b2}.logo{font-weight:800;letter-spacing:-1px;font-size:22px}button{font:inherit;background:#1f6feb;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}</style>';
+  // A tiny nav shim is injected into each page: clicks postMessage up to the parent,
+  // exactly like the real LFB shim does from inside its opaque-origin sandbox.
+  var SHIM='<scr'+'ipt>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest(\'a[href]\');if(a&&/^https?:/.test(a.getAttribute("href"))){e.preventDefault();parent.postMessage({lfb:"go",url:a.getAttribute("href")},"*");}});</scr'+'ipt>';
+  function doc(title,body){return '<!DOCTYPE html><html><head><meta charset="utf-8">'+CSS+'<title>'+title+'</title></head><body>'+BANNER+'<main>'+body+'</main>'+SHIM+'</body></html>'}
+
+  var PAGES={
+    'home.demo/':['Demo Portal','<div class="logo">◈ demo.portal</div><h1>Welcome to the LFB offline demo</h1><p class="muted">These sites are fixtures. Click around — in the real app each page is fetched by the server, rewritten, and shown in a sandboxed iframe, with nothing touching the internet.</p><div class="card"><h2>Explore</h2><nav><a href="http://wiki.demo/">Demo Encyclopedia</a><a href="http://news.demo/">Demo News</a></nav></div><div class="card"><h2>Try the diagnostics</h2><p>Type a site that is not in the demo set — say <code>nope.demo</code> — in the address bar. You get LFB&#39;s own “Blocked by: LFB” page.</p></div>'],
+    'wiki.demo/':['Demo Encyclopedia','<div class="logo">◈ wiki.demo</div><h1>Demo Encyclopedia</h1><p>A simulated reference site. <a href="http://home.demo/">← Portal</a></p><div class="card"><h2>Featured article</h2><p><a href="http://wiki.demo/lfb">Lightweight Funny Browser</a> — a self-hosted, zero-dependency web proxy.</p></div><h2>Did you know…</h2><ul><li>LFB resolves each host once and <b>pins the address into the socket</b>, so DNS rebinding can&#39;t redirect it to an internal IP.</li><li>Proxied pages run on an <b>opaque origin</b>, isolated from the app.</li></ul>'],
+    'wiki.demo/lfb':['Lightweight Funny Browser','<div class="logo">◈ wiki.demo</div><h1>Lightweight Funny Browser</h1><p class="muted"><a href="http://wiki.demo/">← Demo Encyclopedia</a></p><p><b>LFB</b> is a self-hosted web browser built on Node.js core modules, with no npm dependencies. The frontend and backend ship in one container.</p><h2>Security</h2><p>SSRF and DNS-rebinding protection, a per-session cookie jar, scrypt passwords, CSRF and Origin checks, token-bucket rate limits, and an opaque-origin sandbox.</p><h2>Diagnostics</h2><p>Every proxy error is labelled by origin — LFB, the upstream site, or the request — via <code>X-LFB-Error-Origin</code> headers.</p>'],
+    'news.demo/':['Demo News','<div class="logo">◈ news.demo</div><h1>Demo News</h1><p class="muted">Simulated headlines. <a href="http://home.demo/">← Portal</a></p><div class="card"><a href="http://news.demo/story"><b>Local developer ships a web proxy with real isolation</b></a><p class="muted">Judges reportedly impressed by socket-level DNS pinning.</p></div><div class="card"><b>Zero-dependency apps on the rise</b><p class="muted">Core modules only, smaller images, faster builds.</p></div>'],
+    'news.demo/story':['Local developer ships a web proxy','<div class="logo">◈ news.demo</div><h1>Local developer ships a web proxy with real isolation</h1><p class="muted"><a href="http://news.demo/">← Demo News</a></p><p>The project, LFB, renders every page inside a sandboxed iframe on an opaque origin.</p><div class="card"><button onclick="var o=document.getElementById(\'o\');o.innerHTML=\'<ul><li>Opaque-origin sandboxing explained</li><li>Why connection pooling matters for a proxy</li><li>Token-bucket rate limiting in 20 lines</li></ul>\'">Load related (demo fetch)</button><div id="o" class="muted"></div></div>']
+  };
+
+  // ---- navigation state ----
+  var stack=[], idx=-1;
+
+  function resolveInput(raw){
+    var v=(raw||'').trim(); if(!v) return null;
+    v=v.replace(/^https?:\/\//i,'');
+    if(/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(v)) return 'http://'+v;
+    return 'http://home.demo/?q='+encodeURIComponent(v); // "search" just lands on the portal
+  }
+  function key(url){
+    try{var u=new URL(url); var p=u.pathname; if(p.length>1&&p.slice(-1)==='/')p=p.slice(0,-1); return u.hostname.toLowerCase()+p;}catch(e){return ''}
+  }
+  function isDemoHost(url){try{return /(^|\.)demo$/.test(new URL(url).hostname.toLowerCase())}catch(e){return false}}
+
+  function blockedPage(url){
+    var host=''; try{host=new URL(url).hostname}catch(e){}
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#0d1016;color:#e6e9ef;font:15px/1.5 system-ui,sans-serif}.c{max-width:520px;padding:32px;text-align:center}.s{font-size:56px;font-weight:700;color:#3a4252;letter-spacing:-2px}h1{font-size:20px;margin:6px 0 10px}p{color:#9aa3b2;margin:0 0 6px;word-break:break-word}code{color:#7aa2ff;font-size:13px}.src{margin-top:18px;padding-top:14px;border-top:1px solid #222838;font-size:13px}.src b{color:#e6e9ef}.hint{color:#6b7488;font-size:12px}</style></head><body><div class="c"><div class="s">403</div><h1>Destination blocked</h1><p>'+host+' is not in the offline demo set.</p><p><code>'+url+'</code></p><p class="src">Blocked by: <b>LFB</b> <code>demo_not_found</code></p><p class="hint">Stopped by LFB itself — its own destination policy, not the site or the network.</p></div></body></html>';
+  }
+
+  function render(url){
+    var frame=$('#frame'), start=$('#start');
+    $('#dot').style.background = /^https/.test(url)?'#35d07f':'#f0a35e';
+    if(document.activeElement!==$('#addr')) $('#addr').value=url;
+    if(!isDemoHost(url)){ start.style.display='none'; frame.style.display='block'; frame.srcdoc=blockedPage(url); afterNav(); return; }
+    var pg=PAGES[key(url)];
+    start.style.display='none'; frame.style.display='block';
+    frame.srcdoc = pg ? doc(pg[0],pg[1]) : blockedPage(url);
+    updateChrome();
+  }
+
+  // Navigation from inside the sandboxed iframe arrives as a postMessage (see SHIM).
+  window.addEventListener('message',function(e){ var d=e.data; if(d&&d.lfb==='go'&&typeof d.url==='string') go(d.url); });
+
+  function go(url){ stack=stack.slice(0,idx+1); stack.push(url); idx=stack.length-1; render(url); }
+  function showStart(){ idx=-1; $('#frame').style.display='none'; $('#start').style.display='block'; $('#addr').value=''; $('#dot').style.background='#6b7488'; updateChrome(); }
+  function updateChrome(){ $('#back').disabled=idx<0; $('#fwd').disabled=idx>=stack.length-1; }
+
+  function renderStart(){
+    var tiles=[['home.demo','◈','Portal — start here'],['wiki.demo','W','Demo encyclopedia'],['news.demo','N','Demo headlines']];
+    var html='<h1>LFB</h1><p class="lead">A self-hosted web browser. Zero dependencies. This is the offline UI demo.</p><div class="tiles">';
+    tiles.forEach(function(t){ html+='<button class="tile" data-u="https://'+t[0]+'/"><span class="ic">'+t[1]+'</span><b>'+t[0]+'</b><span>'+t[2]+'</span></button>'; });
+    html+='</div><div class="sect">Approved destinations</div><div class="allow">Offline demo — simulated sites, no network: ';
+    ['home.demo','wiki.demo','news.demo'].forEach(function(h,i){ html+='<button data-u="https://'+h+'/">'+h+'</button>'; });
+    html+='</div>';
+    var s=$('#start'); s.innerHTML=html;
+    s.querySelectorAll('[data-u]').forEach(function(b){ b.addEventListener('click',function(){ go(b.getAttribute('data-u')); }); });
+  }
+
+  // ---- wire up ----
+  $('#signin').addEventListener('click',function(){ $('#login').style.display='none'; $('#shell').classList.add('on'); renderStart(); showStart(); });
+  $('#back').addEventListener('click',function(){ if(idx>0){idx--;render(stack[idx]);} else if(idx===0){showStart();} });
+  $('#fwd').addEventListener('click',function(){ if(idx<stack.length-1){idx++;render(stack[idx]);} });
+  $('#reload').addEventListener('click',function(){ if(idx>=0) render(stack[idx]); });
+  $('#homeb').addEventListener('click',showStart);
+  $('#addr').addEventListener('keydown',function(e){ if(e.key==='Enter'){ var u=resolveInput($('#addr').value); if(u){ $('#addr').blur(); go(u);} } });
+  $('#adminb').addEventListener('click',function(){ $('#admin').classList.add('on'); });
+  $('#adminx').addEventListener('click',function(){ $('#admin').classList.remove('on'); });
+  $('#admin').addEventListener('click',function(e){ if(e.target===$('#admin')) $('#admin').classList.remove('on'); });
+  $('#modebtn').addEventListener('click',function(){
+    var open=this.textContent.indexOf('Open')>=0;
+    this.textContent=open?'Switch to Allowlist':'Switch to Open';
+    $('#modetext').textContent=open?'Open — any public site (SSRF rules still apply)':'Allowlist — approved sites only';
+  });
+  // allow Enter on the password field to sign in
+  $('#p').addEventListener('keydown',function(e){ if(e.key==='Enter') $('#signin').click(); });
+})();
+</script>
+</body>
+</html>
