@@ -22,8 +22,8 @@ function wrapUserError(fn) {
 }
 
 class Api {
-  constructor({ config, store, users, sessions, stats, cache, proxy }) {
-    Object.assign(this, { config, store, users, sessions, stats, cache, proxy });
+  constructor({ config, store, users, sessions, stats, cache, proxy, desktop }) {
+    Object.assign(this, { config, store, users, sessions, stats, cache, proxy, desktop });
     const lr = config.security.loginRateLimit;
     this.loginByIp = new RateLimiter({ capacity: lr.capacity, refillPerSec: lr.refillPerMinute / 60 });
     this.loginByUser = new RateLimiter({ capacity: lr.capacity, refillPerSec: lr.refillPerMinute / 60 });
@@ -67,6 +67,7 @@ class Api {
     return {
       user: { username: s.username, role: s.role },
       csrf: s.csrf, proxyToken: s.proxyToken, prefs: ud.prefs, demo: this.config.demo === true,
+      desktop: this.desktop ? this.desktop.launchUrl(s) : null,
       settings: { searchEngine: rt.searchEngine, destinationMode: rt.destinationMode, allowlist: rt.destinationMode === 'allowlist' ? rt.allowlist : [] },
       session: { expiresIdleMin: this.config.session.idleMinutes }
     };

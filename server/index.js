@@ -42,6 +42,8 @@ function start(config, opts = {}) {
     server = tune(http.createServer(app.handler));
   }
 
+  server.on('upgrade', app.upgrade);
+
   let redirect = null;
   if (config.tls.enabled && config.tls.redirectHttpPort) {
     redirect = tune(http.createServer((req, res) => {
@@ -82,6 +84,7 @@ if (require.main === module) {
     const scheme = config.tls.enabled ? 'https' : 'http';
     console.log(`[lfb] Lightweight Funny Browser listening on ${scheme}://${addr.address}:${addr.port}`);
     console.log(`[lfb] destination mode: ${app.store.runtime.destinationMode}; data dir: ${config.dataDir}`);
+    if (app.desktop.enabled) console.log(`[lfb] remote desktop at /desktop/ -> ${config.desktop.url} (access: ${config.desktop.access})`);
     if (!config.tls.enabled && !config.trustProxy) {
       console.warn('[lfb] WARNING: TLS is off. Use HTTPS (tls.* in config.json, or a reverse proxy with trustProxy) for anything but local testing.');
     }

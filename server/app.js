@@ -11,6 +11,7 @@ const { LruCache } = require('./cache');
 const { Stats } = require('./stats');
 const { Proxy } = require('./proxy');
 const { Api } = require('./api');
+const { Desktop } = require('./desktop');
 const { StaticFiles } = require('./static');
 const { HttpError, sendJson, clientIp, isSecure } = require('./util');
 
@@ -25,7 +26,8 @@ function createApp(config, { log = console } = {}) {
   const cache = new LruCache(config.cache);
   const guard = new NetGuard({ security: config.security, getRuntime: () => store.runtime });
   const proxy = new Proxy({ config, store, sessions, guard, stats, cache });
-  const api = new Api({ config, store, users, sessions, stats, cache, proxy });
+  const desktop = new Desktop({ config, sessions, stats });
+  const api = new Api({ config, store, users, sessions, stats, cache, proxy, desktop });
   const files = new StaticFiles(path.join(__dirname, '..', 'public'));
 
   let bootstrapPassword = null;
@@ -61,6 +63,10 @@ function createApp(config, { log = console } = {}) {
     return true;
   }
 
+  function sessionOf(req, secure) {
+    return sessions.get(parseCookies(req.headers.cookie)[cookieName(secure)]);
+  }
+
   async function handler(req, res) {
     const secure = isSecure(req, config.trustProxy);
     try {
@@ -87,13 +93,14 @@ function createApp(config, { log = console } = {}) {
       const pathname = url.split('?')[0];
 
       if (pathname.startsWith('/api/')) {
-        const sid = parseCookies(req.headers.cookie)[cookieName(secure)];
-        const session = sessions.get(sid);
+        const session = sessionOf(req, secure);
         if (req.method !== 'GET' && req.method !== 'HEAD' && !sameOriginRequest(req, appOrigin)) {
           throw new HttpError(403, 'Cross-origin request rejected');
         }
         return await api.handle(req, res, { session, secure, ip });
       }
+
+      if (Desktop.matches(pathname)) return desktop.handleHttp(req, res, sessionOf(req, secure), pathname);
 
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
 
@@ -113,13 +120,38 @@ function createApp(config, { log = console } = {}) {
     }
   }
 
+  // WebSocket upgrades. Only the remote desktop uses them; everything else is refused.
+  function upgrade(req, socket, head) {
+    socket.on('error', () => socket.destroy());
+    const refuse = (status, text) => socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+    try {
+      if (!hostAllowed(req.headers.host)) return refuse(421, 'Misdirected Request');
+      const secure = isSecure(req, config.trustProxy);
+      const appOrigin = `${secure ? 'https' : 'http'}://${req.headers.host}`;
+      if (!Desktop.matches(req.url.split('?')[0]) || !desktop.enabled) return refuse(404, 'Not Found');
+      // Browsers always send Origin on WebSockets: insist it is this app, so another
+      // site cannot open the desktop with the user's cookie.
+      if (req.headers.origin !== appOrigin) {
+        stats.event('blocked', { reason: 'desktop websocket from foreign origin', url: String(req.headers.origin || '').slice(0, 200) });
+        return refuse(403, 'Forbidden');
+      }
+      const session = sessionOf(req, secure);
+      if (!desktop.allowed(session)) return refuse(403, 'Forbidden');
+      desktop.handleUpgrade(req, socket, head, session);
+    } catch (e) {
+      log.error('[lfb] upgrade error:', e);
+      socket.destroy();
+    }
+  }
+
   function close() {
+    desktop.close();
     sessions.close();
     proxy.close();
     store.flushAll();
   }
 
-  return { handler, close, store, users, sessions, stats, cache, guard, proxy, bootstrapPassword };
+  return { handler, upgrade, close, store, users, sessions, stats, cache, guard, proxy, desktop, bootstrapPassword };
 }
 
 module.exports = { createApp };

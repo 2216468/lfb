@@ -1,0 +1,9 @@
+[begin] (LFB Desktop)
+  [exec] (Firefox) {firefox-esr}
+  [exec] (Terminal) {xterm -fa Monospace -fs 11 -bg '#0d1016' -fg '#d7dce5'}
+  [separator]
+  [workspaces] (Workspaces)
+  [config] (Settings)
+  [reconfig] (Reload menu)
+  [restart] (Restart desktop)
+[end]

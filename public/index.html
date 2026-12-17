@@ -28,6 +28,7 @@
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></symbol>
+  <symbol id="i-desktop" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></symbol>
   <symbol id="i-logo" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/><path d="M10.5 13.5h3M19 12.2c.8-.9 2.2-.9 3 0"/><path d="M10 19c3.5 3.6 8.5 3.6 12 0"/></symbol>
 </svg>
 
@@ -61,6 +62,7 @@
       <ul id="suggest" class="suggest" role="listbox" hidden></ul>
     </form>
     <div class="nav-group">
+      <a id="btn-desktop" class="icon-btn" href="/desktop/" target="_blank" rel="noopener" title="Remote desktop (opens in a new tab)" aria-label="Remote desktop" hidden><svg class="ico"><use href="#i-desktop"/></svg></a>
       <button class="icon-btn" data-panel="bookmarks" title="Bookmarks" aria-label="Bookmarks"><svg class="ico"><use href="#i-books"/></svg></button>
       <button class="icon-btn" data-panel="history" title="Recent activity" aria-label="Recent activity"><svg class="ico"><use href="#i-clock"/></svg></button>
       <button class="icon-btn" data-panel="settings" title="Settings" aria-label="Settings"><svg class="ico"><use href="#i-gear"/></svg></button>
@@ -79,6 +81,10 @@
           <input id="start-input" type="text" autocomplete="off" spellcheck="false" placeholder="Where to?" aria-label="Search or enter address">
         </form>
         <div id="start-allow" class="allow-note" hidden></div>
+        <div id="start-desktop" class="start-desktop" hidden>
+          <a id="start-desktop-link" class="btn ghost" href="/desktop/" target="_blank" rel="noopener"><svg class="ico sm"><use href="#i-desktop"/></svg> Open remote desktop</a>
+          <p class="tiny muted">A full Linux desktop with Firefox, in a new tab. Right-click the desktop for apps. Shared by everyone who can open it.</p>
+        </div>
         <h2 class="section-title">Bookmarks</h2>
         <div id="tiles" class="tiles"></div>
         <h2 class="section-title">Recent activity</h2>

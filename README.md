@@ -97,6 +97,7 @@ per-session token-bucket bandwidth limits; request body limits.
 | Hostile pages | opaque-origin sandbox (see above); upstream CSP, `X-Frame-Options`, `Clear-Site-Data`, HSTS, `Set-Cookie` and `Link` headers stripped; SRI and `nonce` attributes removed |
 | Abuse and DoS | token-bucket rate limits (bounded memory), bandwidth caps, body and rewrite size limits, timeouts, slowloris protection (`headersTimeout`) |
 | App XSS | strict CSP on the shell (`script-src 'self'`, no inline script), all dynamic text via `textContent` |
+| Remote desktop (optional) | desktop services listen on `127.0.0.1` inside the container only; `/desktop/` and its WebSocket need a live session with access, WebSockets must come from the LFB origin, the LFB cookie is never forwarded, and open connections close when the session ends or loses access |
 
 ---
 
@@ -258,6 +259,39 @@ Expose only 80/443 (`sudo ufw allow 80,443/tcp`). When using a reverse proxy, ke
 
 ---
 
+### Remote desktop (optional)
+
+`Dockerfile.desktop` builds LFB plus a full Linux desktop that opens in a browser tab: a virtual
+screen with a VNC server (TigerVNC), the Fluxbox window manager, Firefox and a terminal, and noVNC.
+The desktop services listen on `127.0.0.1` inside the container. People reach the desktop only through
+LFB at `/desktop/`, which requires signing in. Signed-in users with access see a **desktop** button
+in the toolbar and on the start page.
+
+```
+docker build -f Dockerfile.desktop -t lfb-desktop .
+docker run -p 8080:8080 -e LFB_ADMIN_PASSWORD='choose-a-long-one' -v lfb-data:/data lfb-desktop
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LFB_DESKTOP_URL` | set by the image | noVNC/websockify service to forward to; empty turns the feature off |
+| `LFB_DESKTOP_ACCESS` | `admin` | `admin` = admins only, `all` = every signed-in user |
+| `LFB_DESKTOP_AUTOSTART` | `firefox-esr` | program opened at start; `none` saves memory |
+| `LFB_DESKTOP_GEOMETRY` | `1280x800` | starting screen size (the tab resizes it once connected) |
+
+Things to know:
+
+- **There is one desktop, shared by everyone who can open it.** They see the same screen, mouse
+  and open windows, so keep `LFB_DESKTOP_ACCESS=admin` unless you trust every user.
+- **Firefox inside the desktop is not filtered by LFB.** The allowlist, denylist and private-network
+  blocking apply to the LFB browser, not to programs on the desktop, which can reach anything the
+  container can.
+- **Memory:** about 200–300 MB before Firefox opens (measured); Firefox adds a few hundred MB more, depending on tabs.
+- Behind nginx, use the `/desktop/` block in `deploy/nginx.conf` (WebSocket headers). Caddy needs
+  nothing extra.
+
+---
+
 ## 6. Operating notes and limits
 
 - **Compatibility:** server-rendered and moderately dynamic sites work well (Wikipedia, docs, news,
@@ -291,7 +325,9 @@ server/
   stats.js      counters, latency percentiles, event log
   config.js     defaults ← config.json ← env
   cli.js        user management CLI
+  desktop.js    remote desktop gateway: /desktop/* and its WebSocket, sign-in required
 public/         index.html, admin.html, app.js, admin.js, app.css, favicon.svg
 test/           unit + end-to-end tests (node:test)
-deploy/         systemd unit, Caddyfile, nginx config
+deploy/         systemd unit, Caddyfile, nginx config; desktop/ = start script and Fluxbox menu
+Dockerfile.desktop   LFB + remote desktop image
 ```

@@ -24,6 +24,13 @@ const DEFAULTS = {
     keyFile: '',
     redirectHttpPort: 0          // e.g. 80 → issues 308 redirects to HTTPS. 0 = off
   },
+  // Remote desktop at /desktop/ (see Dockerfile.desktop). url = the noVNC/websockify
+  // service to forward to; empty = feature off. access: 'admin' (admins only) or 'all'
+  // (every signed-in user). Everyone shares the same desktop.
+  desktop: {
+    url: '',
+    access: 'admin'
+  },
   session: {
     idleMinutes: 60,
     absoluteHours: 24,
@@ -90,6 +97,11 @@ function envOverrides(env) {
   if (env.LFB_TRUST_PROXY) o.trustProxy = env.LFB_TRUST_PROXY === '1' || env.LFB_TRUST_PROXY === 'true';
   if (env.LFB_DEMO) o.demo = env.LFB_DEMO === '1' || env.LFB_DEMO === 'true';
   if (env.LFB_DATA_DIR) o.dataDir = path.resolve(env.LFB_DATA_DIR);
+  if (env.LFB_DESKTOP_URL !== undefined || env.LFB_DESKTOP_ACCESS) {
+    o.desktop = {};
+    if (env.LFB_DESKTOP_URL !== undefined) o.desktop.url = env.LFB_DESKTOP_URL.trim();
+    if (env.LFB_DESKTOP_ACCESS) o.desktop.access = env.LFB_DESKTOP_ACCESS.trim().toLowerCase();
+  }
   if (env.LFB_TLS_CERT || env.LFB_TLS_KEY) {
     o.tls = { enabled: true, certFile: env.LFB_TLS_CERT || '', keyFile: env.LFB_TLS_KEY || '' };
   }
@@ -102,6 +114,12 @@ function validate(cfg) {
   if (!Array.isArray(cfg.allowedHosts)) errs.push('allowedHosts must be an array');
   if (cfg.tls.enabled && (!cfg.tls.certFile || !cfg.tls.keyFile)) errs.push('tls.enabled requires certFile and keyFile');
   if (!['allowlist', 'open'].includes(cfg.runtime.destinationMode)) errs.push('runtime.destinationMode must be allowlist|open');
+  if (!['admin', 'all'].includes(cfg.desktop.access)) errs.push('desktop.access must be admin|all');
+  if (cfg.desktop.url) {
+    let u = null;
+    try { u = new URL(cfg.desktop.url); } catch { /* reported below */ }
+    if (!u || u.protocol !== 'http:' || u.pathname !== '/' || u.search) errs.push('desktop.url must look like http://127.0.0.1:6080');
+  }
   if (!Array.isArray(cfg.security.allowedPorts)) errs.push('security.allowedPorts must be an array');
   if (errs.length) throw new Error('Invalid configuration:\n  - ' + errs.join('\n  - '));
   return cfg;

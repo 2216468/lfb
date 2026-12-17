@@ -282,6 +282,8 @@
     if (!state.history.length) rec.innerHTML = '<li class="empty">Pages you visit appear here.</li>';
     for (const h of state.history.slice(0, 6)) rec.append(listItem(h, { when: true }));
 
+    $('#start-desktop').hidden = !state.me.desktop;
+
     const note = $('#start-allow');
     const allow = state.me.settings.allowlist;
     if (state.me.demo) {
@@ -367,6 +369,8 @@
     $('#login').hidden = true;
     $('#shell').hidden = false;
     $('#tagline').textContent = TAGLINES[Math.floor(Math.random() * TAGLINES.length)];
+    $('#btn-desktop').hidden = !me.desktop;
+    if (me.desktop) { $('#btn-desktop').href = me.desktop; $('#start-desktop-link').href = me.desktop; }
     await Promise.all([loadBookmarks(), loadHistory()]).catch(() => {});
     ping();
     const hp = me.prefs.homepage;

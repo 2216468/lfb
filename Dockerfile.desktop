@@ -1,0 +1,32 @@
+# LFB with a built-in remote desktop.
+# One container runs: a virtual screen with a VNC server (TigerVNC), a small window
+# manager (Fluxbox) with Firefox and a terminal, noVNC's WebSocket bridge, and LFB in
+# front of it all. The desktop services listen on 127.0.0.1 only; people reach the
+# desktop through LFB at /desktop/, which requires signing in (admins only by default,
+# see LFB_DESKTOP_ACCESS).
+#
+#   docker build -f Dockerfile.desktop -t lfb-desktop .
+#   docker run -p 8080:8080 -e LFB_ADMIN_PASSWORD=... -v lfb-data:/data lfb-desktop
+FROM node:22-bookworm-slim
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      tigervnc-standalone-server novnc websockify fluxbox xterm firefox-esr \
+      fonts-dejavu-core ca-certificates dbus-x11 \
+ && rm -rf /var/lib/apt/lists/* \
+ && mkdir -p /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix
+
+ENV NODE_ENV=production LFB_HOST=0.0.0.0 LFB_PORT=8080 LFB_DATA_DIR=/data \
+    LFB_DESKTOP_URL=http://127.0.0.1:6080 DISPLAY=:1
+WORKDIR /app
+COPY package.json ./
+COPY server ./server
+COPY public ./public
+COPY --chmod=755 deploy/desktop/start.sh /usr/local/bin/lfb-desktop-start
+COPY deploy/desktop/fluxbox/ /home/node/.fluxbox/
+RUN mkdir -p /data && chown -R node:node /data /home/node
+USER node
+VOLUME ["/data"]
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- --header="Host: localhost" http://127.0.0.1:8080/healthz || exit 1
+CMD ["lfb-desktop-start"]
