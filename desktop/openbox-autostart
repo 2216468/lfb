@@ -1,0 +1,2 @@
+xsetroot -solid '#2b2f36' 2>/dev/null &
+tint2 &

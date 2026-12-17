@@ -1,0 +1,11 @@
+pref("fission.autostart", false);
+pref("dom.ipc.processCount", 1);
+pref("dom.ipc.processCount.webIsolated", 1);
+pref("browser.tabs.remote.separatePrivilegedContentProcess", false);
+pref("browser.cache.memory.capacity", 16384);
+pref("browser.sessionhistory.max_total_viewers", 0);
+pref("browser.sessionstore.resume_from_crash", false);
+pref("toolkit.telemetry.enabled", false);
+pref("datareporting.healthreport.uploadEnabled", false);
+pref("app.update.enabled", false);
+pref("browser.shell.checkDefaultBrowser", false);

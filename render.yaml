@@ -16,3 +16,15 @@ services:
         value: "1"
       - key: NODE_VERSION
         value: "22"
+
+  # A Linux desktop in a browser tab (see desktop/). Sign in as "admin" with DESKTOP_PASSWORD.
+  # Free plan: 512 MB of memory, sleeps after ~15 minutes idle, and files reset when it restarts.
+  - type: web
+    name: lfb-desktop
+    runtime: docker
+    plan: free
+    dockerfilePath: ./desktop/Dockerfile
+    dockerContext: ./desktop
+    envVars:
+      - key: DESKTOP_PASSWORD       # you choose this during setup (10+ characters)
+        sync: false

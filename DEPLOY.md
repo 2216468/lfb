@@ -36,3 +36,18 @@ Works from a phone or computer. You don't install anything.
 | Very slow first load | It was asleep. Wait a minute and refresh. |
 | "Destination blocked" | That site isn't on the allowlist; see "Allowed sites" above. |
 | Deploy failed | Open the service's **Logs** tab in Render and copy the red lines into the chat. |
+
+## Linux desktop in a browser tab (optional)
+
+The same blueprint also creates **lfb-desktop**: a small Linux desktop (terminal, file manager, Firefox) that
+you use in a browser tab. Nothing is installed on your computer.
+
+1. Deploy the blueprint as above. Render also asks for **`DESKTOP_PASSWORD`** (10 or more characters).
+   Already deployed LFB? Render picks up the new service on its own; if it asks, open **Blueprints** → your
+   blueprint → **Sync**, then enter the password.
+2. Wait for **lfb-desktop** to say **Live** (the first build takes a few minutes), then open its link.
+3. Sign in with username **`admin`** and your desktop password.
+4. **Right-click** the desktop for the menu: Terminal emulator, Web browser, Applications.
+
+Free plan limits: **512 MB of memory** (Firefox with one or two light tabs fits; heavy sites can crash it),
+it **sleeps after ~15 minutes** without visitors, and **everything resets** when it restarts.
